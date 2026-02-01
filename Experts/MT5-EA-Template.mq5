@@ -11,7 +11,7 @@
 #property description   ""
 #property description   "Find more on www.EarnForex.com"
 #property description   "Recommended Timeframe: M5"
-#property icon          "\\Files\\EF-Icon-64x64px.ico"
+// #property icon          "\\Files\\EF-Icon-64x64px.ico"
 
 //-INCLUDES-//
 // '#include' allows to import code from other files.
