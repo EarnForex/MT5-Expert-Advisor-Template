@@ -64,6 +64,12 @@ input int MaxOpenTrades = 3;
 input double TakeProfitUSD = 10.0;
 input long MagicNumber = 20260201;
 
+input string Comment_Gate = "==========";         // Start Gate Settings
+input bool UseStartGate = true;                   // Use Start Gate Filter
+input ENUM_DAY_OF_WEEK StartDay = MONDAY;         // Day to filter start
+input int StartHour = 5;                          // Hour to start trading (server time)
+input int StartMinute = 0;                        // Minute to start trading (server time)
+
 // For example, a moving average period, an RSI level, or anything else your EA needs to know to implement its trading strategy.
 // All input parameters start with 'input' keyword.
 // input int example = 10; // This is an example input parameter
@@ -121,6 +127,7 @@ double Indicator_current, Indicator_previous; // Indicator values.
 enum PendingSignal { PENDING_NONE, PENDING_BUY, PENDING_SELL };
 PendingSignal pending = PENDING_NONE;
 datetime pendingSince = 0;
+bool gate_was_blocked = false;
 
 // Here go all the event handling functions. They all run on specific events generated for the expert advisor.
 // All event handlers are optional and can be removed if you don't need to process that specific event.
@@ -258,6 +265,27 @@ void ProcessTick()
                  // Check delay (real time)
                  if (TimeCurrent() - pendingSince >= DelayMinutes * 60)
                  {
+                     // Start Gate Check
+                     if (UseStartGate)
+                     {
+                         MqlDateTime t;
+                         TimeToStruct(TimeCurrent(), t);
+                         if (t.day_of_week == StartDay && (t.hour < StartHour || (t.hour == StartHour && t.min < StartMinute)))
+                         {
+                             gate_was_blocked = true;
+                             Print("START GATE: blocked until ", EnumToString(StartDay), " ", StartHour, ":", StartMinute);
+                             return; // Skip execution, keep pending
+                         }
+                         else
+                         {
+                             if (gate_was_blocked)
+                             {
+                                 Print("START GATE: opened");
+                                 gate_was_blocked = false;
+                             }
+                         }
+                     }
+
                      bool confirm = false;
                      if (pending == PENDING_BUY && slope_now > 0) confirm = true;
                      if (pending == PENDING_SELL && slope_now < 0) confirm = true;
