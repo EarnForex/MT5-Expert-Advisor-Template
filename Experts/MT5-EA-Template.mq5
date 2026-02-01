@@ -56,7 +56,7 @@ enum ENUM_MODE_TP
 // EA Parameters
 input string Comment_0 = "==========";          // EA-Specific Parameters
 // !! Declare parameters specific to your EA here.
-input double LotSize = 0.01;
+input double TradeLotSize = 0.01;
 input int MA_Period = 50;
 input ENUM_MA_METHOD MA_Method = MODE_EMA;  // EMA/SMA seçilebilir
 input int DelayMinutes = 25;
@@ -228,7 +228,7 @@ void ProcessTick()
     {
         Print("NEW BAR: ", TimeToString(iTime(Symbol(), Period(), 0)));
 
-        double ma_buf[3];
+        double ma_buf[];
         ArraySetAsSeries(ma_buf, true);
         if (CopyBuffer(IndicatorHandle, 0, 0, 3, ma_buf) == 3)
         {
@@ -296,9 +296,9 @@ void ProcessTick()
                          {
                              bool result = false;
                              if (pending == PENDING_BUY)
-                                 result = Trade.Buy(LotSize, Symbol(), 0, 0, 0, "MA_TURN_EA");
+                                 result = Trade.Buy(TradeLotSize, Symbol(), 0, 0, 0, "MA_TURN_EA");
                              else
-                                 result = Trade.Sell(LotSize, Symbol(), 0, 0, 0, "MA_TURN_EA");
+                                 result = Trade.Sell(TradeLotSize, Symbol(), 0, 0, 0, "MA_TURN_EA");
 
                              if (result)
                              {
