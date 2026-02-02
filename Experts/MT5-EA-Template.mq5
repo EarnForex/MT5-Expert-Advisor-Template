@@ -30,6 +30,11 @@ input string Comment_Time = "==========";       // Time Filters
 input int InpStartHour = 5;                     // Start Hour (Monday Filter)
 input datetime InpEndTime = D'2099.12.31 23:59:59'; // End Time (Backtest Filter)
 
+input string Comment_Exit = "==========";       // Exit Settings (Momentum TP)
+input double InpTP_Fast = 10.0;                 // Target Profit USD (Fast/Strong Momentum)
+input double InpTP_Slow = 2.0;                  // Target Profit USD (Slow/Weak Momentum)
+input int InpMomentumTime = 15;                 // Time Threshold (Minutes) for Fast vs Slow
+
 input string Comment_Sys = "==========";        // System Settings
 input long MagicNumber = 20260201;              // Magic Number
 
@@ -73,7 +78,10 @@ void OnTick()
     // 1. Backtest End Filter
     if(TimeCurrent() >= InpEndTime) return;
 
-    // 2. Signal Processing (Only on New Bar to prevent repainting/noise)
+    // 2. Manage Exits (Momentum TP)
+    ManageExits();
+
+    // 3. Signal Processing (Only on New Bar to prevent repainting/noise)
     if(IsNewBar())
     {
         ProcessSignal();
@@ -217,6 +225,37 @@ ENUM_TREND_DIR CalculateTrend(int n)
     if(sumBull > sumBear) return TREND_UP;
     if(sumBear > sumBull) return TREND_DOWN;
     return TREND_NONE;
+}
+
+// Manage Exits based on Momentum (Time vs Profit)
+void ManageExits()
+{
+    int total = PositionsTotal();
+    for(int i=total-1; i>=0; i--)
+    {
+        if(PositionGetSymbol(i) == _Symbol && PositionGetInteger(POSITION_MAGIC) == MagicNumber)
+        {
+            ulong ticket = PositionGetInteger(POSITION_TICKET);
+            double profit = PositionGetDouble(POSITION_PROFIT);
+            datetime openTime = (datetime)PositionGetInteger(POSITION_TIME);
+            long elapsedSeconds = TimeCurrent() - openTime;
+            long elapsedMinutes = elapsedSeconds / 60;
+
+            double targetProfit = InpTP_Fast; // Default to Fast Target
+
+            // If time threshold passed, downgrade target to Slow Target
+            if(elapsedMinutes >= InpMomentumTime)
+            {
+                targetProfit = InpTP_Slow;
+            }
+
+            if(profit >= targetProfit)
+            {
+                Print("Dynamic TP Hit. Ticket: ", ticket, " | Time: ", elapsedMinutes, "m | Profit: ", profit, " >= Target: ", targetProfit);
+                Trade.PositionClose(ticket);
+            }
+        }
+    }
 }
 
 // New Bar Check
