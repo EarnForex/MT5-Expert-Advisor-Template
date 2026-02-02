@@ -70,6 +70,9 @@ input ENUM_DAY_OF_WEEK StartDay = MONDAY;         // Day to filter start
 input int StartHour = 5;                          // Hour to start trading (server time)
 input int StartMinute = 0;                        // Minute to start trading (server time)
 
+input string Comment_End = "==========";          // End Date Settings
+input datetime InpEndTime = D'2099.12.31 23:59:59'; // End Time for Opening Trades (Backtest filter)
+
 // For example, a moving average period, an RSI level, or anything else your EA needs to know to implement its trading strategy.
 // All input parameters start with 'input' keyword.
 // input int example = 10; // This is an example input parameter
@@ -284,6 +287,14 @@ void ProcessTick()
                                  gate_was_blocked = false;
                              }
                          }
+                     }
+
+                     // Check End Time
+                     if (TimeCurrent() >= InpEndTime)
+                     {
+                         Print("END TIME reached: Skipping trade execution.");
+                         pending = PENDING_NONE;
+                         return;
                      }
 
                      bool confirm = false;
