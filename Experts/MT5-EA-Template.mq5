@@ -1,10 +1,13 @@
 //-PROPERTIES-//
 #property link          "https://www.earnforex.com/metatrader-expert-advisors/mt5-ea-template/"
-#property version       "2.00"
+#property version       "3.00"
 #property copyright     "EarnForex.com - 2025"
-#property description   "Mean Reversion + Trend Confirmation Strategy EA"
-#property description   "Strategy: 7h MA Filter + 25-Candle Trend + Color Change Signal + Random Delay"
-#property description   "Recommended Timeframe: M5 (or as specified)"
+#property description   "Final Strategy EA based on Client Constitution"
+#property description   "1. 7h MA Filter (Mean Reversion)"
+#property description   "2. Trend Confirmation (Last 15-25 Candles)"
+#property description   "3. First Reversal Candle Trigger"
+#property description   "4. Execution: 3 Trades within first 20 seconds"
+#property description   "5. Exit: Manual Only (No TP/SL)"
 // #property icon          "\\Files\\EF-Icon-64x64px.ico"
 
 //-INCLUDES-//
@@ -17,17 +20,16 @@ enum ENUM_TREND_DIR { TREND_NONE, TREND_UP, TREND_DOWN };
 
 //-INPUTS-//
 input string Comment_0 = "==========";          // Strategy Parameters
-input double InpLotSize = 0.01;                 // Fixed Lot Size
+input double InpLotSize = 0.01;                 // Fixed Lot Size (Manual Input)
 input int InpMAHours = 7;                       // MA Filter Period (Hours) - Mean Reversion
-input int InpTrendCandles = 25;                 // Trend Analysis Period (Candles)
+input int InpTrendCandles = 25;                 // Trend Analysis Period (15 or 25)
 input int InpMaxDelaySeconds = 20;              // Max Random Delay (Seconds) after signal
 
 input string Comment_Time = "==========";       // Time Filters
 input int InpStartHour = 5;                     // Start Hour (Monday Filter)
 input datetime InpEndTime = D'2099.12.31 23:59:59'; // End Time (Backtest Filter)
 
-input string Comment_Risk = "==========";       // Risk Settings
-input double TakeProfitUSD = 10.0;              // Global Take Profit in USD (Optional safety)
+input string Comment_Sys = "==========";        // System Settings
 input long MagicNumber = 20260201;              // Magic Number
 
 //-GLOBALS-//
@@ -41,7 +43,7 @@ int OnInit()
 {
     // Initialize Trade Object
     Trade.SetExpertMagicNumber(MagicNumber);
-    Trade.SetDeviationInPoints(5);
+    Trade.SetDeviationInPoints(10); // Slightly increased deviation for better execution
 
     // Initialize Indicators
     // 7-Hour MA: We use H1 timeframe with period = InpMAHours (7)
@@ -70,10 +72,7 @@ void OnTick()
     // 1. Backtest End Filter
     if(TimeCurrent() >= InpEndTime) return;
 
-    // 2. Check Global TPUSD (Always active)
-    CheckTPUSD();
-
-    // 3. Signal Processing (Only on New Bar to prevent repainting/noise)
+    // 2. Signal Processing (Only on New Bar to prevent repainting/noise)
     if(IsNewBar())
     {
         ProcessSignal();
@@ -95,14 +94,14 @@ void OnTimer()
         {
             if(PendingSignalDir == 1) // BUY
             {
-                if(Trade.Buy(InpLotSize, _Symbol, 0, 0, 0, "MeanRev_Buy"))
+                if(Trade.Buy(InpLotSize, _Symbol, 0, 0, 0, "Constitution_Buy"))
                     Print("Buy Order ", i+1, " executed");
                 else
                     Print("Buy Failed: ", Trade.ResultRetcodeDescription());
             }
             else if(PendingSignalDir == -1) // SELL
             {
-                if(Trade.Sell(InpLotSize, _Symbol, 0, 0, 0, "MeanRev_Sell"))
+                if(Trade.Sell(InpLotSize, _Symbol, 0, 0, 0, "Constitution_Sell"))
                     Print("Sell Order ", i+1, " executed");
                 else
                     Print("Sell Failed: ", Trade.ResultRetcodeDescription());
@@ -152,22 +151,22 @@ void ProcessSignal()
     // C. Signal Conditions
 
     // BUY SETUP
-    // 1. Reversal: Red(2) -> Green(1)
-    // 2. Mean Reversion: Price < 7h MA (Buy Zone)
-    // 3. Trend Confirmation: Trend is UP (Bullish bodies > Bearish bodies)
-    if(isCandle2Red && isCandle1Green && (currentBid < ma7h) && (trend == TREND_UP))
+    // 1. Mean Reversion: Price < 7h MA (Buy Zone)
+    // 2. Reversal: Red(2) -> Green(1) (First Green Candle)
+    // 3. Trend Confirmation: Overall Bullish pressure in last N candles
+    if((currentBid < ma7h) && isCandle2Red && isCandle1Green && (trend == TREND_UP))
     {
-        Print("SIGNAL DETECTED: BUY (Rev+MeanRev+Trend)");
+        Print("SIGNAL DETECTED: BUY (Cheap + Reversal + Trend Confirmed)");
         PrepareExecution(1);
     }
 
     // SELL SETUP
-    // 1. Reversal: Green(2) -> Red(1)
-    // 2. Mean Reversion: Price > 7h MA (Sell Zone)
-    // 3. Trend Confirmation: Trend is DOWN (Bearish bodies > Bullish bodies)
-    else if(isCandle2Green && isCandle1Red && (currentBid > ma7h) && (trend == TREND_DOWN))
+    // 1. Mean Reversion: Price > 7h MA (Sell Zone)
+    // 2. Reversal: Green(2) -> Red(1) (First Red Candle)
+    // 3. Trend Confirmation: Overall Bearish pressure in last N candles
+    else if((currentBid > ma7h) && isCandle2Green && isCandle1Red && (trend == TREND_DOWN))
     {
-        Print("SIGNAL DETECTED: SELL (Rev+MeanRev+Trend)");
+        Print("SIGNAL DETECTED: SELL (Expensive + Reversal + Trend Confirmed)");
         PrepareExecution(-1);
     }
 }
@@ -178,10 +177,11 @@ void PrepareExecution(int dir)
     if(TimerActive) return; // Already waiting
 
     PendingSignalDir = dir;
+    // Delay strictly between 0 and InpMaxDelaySeconds (e.g., 20)
     int delay = MathRand() % (InpMaxDelaySeconds * 1000); // ms conversion
-    if(delay < 100) delay = 100; // Min 100ms
+    if(delay < 100) delay = 100; // Min 100ms safety
 
-    Print("Signal accepted. Starting timer: ", delay, " ms");
+    Print("Signal accepted. Starting timer: ", delay, " ms (Max: ", InpMaxDelaySeconds, "s)");
     if(EventSetMillisecondTimer(delay))
     {
         TimerActive = true;
@@ -210,41 +210,12 @@ ENUM_TREND_DIR CalculateTrend(int n)
         else      sumBear += (o - c);       // Red Body
     }
 
+    // "Trend Teyidi" logic:
+    // If we look for BUY, we want to see that buyers were generally stronger or present
+    // even if price fell recently.
     if(sumBull > sumBear) return TREND_UP;
     if(sumBear > sumBull) return TREND_DOWN;
     return TREND_NONE;
-}
-
-// Global TPUSD Check
-void CheckTPUSD()
-{
-    if(TakeProfitUSD <= 0) return;
-
-    double totalProfit = 0;
-    int totalPositions = PositionsTotal();
-
-    // Calculate total profit for this magic number
-    for(int i=0; i<totalPositions; i++)
-    {
-        if(PositionGetSymbol(i) == _Symbol && PositionGetInteger(POSITION_MAGIC) == MagicNumber)
-        {
-            totalProfit += PositionGetDouble(POSITION_PROFIT);
-        }
-    }
-
-    // Close if target reached
-    if(totalProfit >= TakeProfitUSD)
-    {
-        Print("TPUSD Reached: ", totalProfit, " >= ", TakeProfitUSD, ". Closing all positions.");
-        for(int i=totalPositions-1; i>=0; i--)
-        {
-             if(PositionGetSymbol(i) == _Symbol && PositionGetInteger(POSITION_MAGIC) == MagicNumber)
-             {
-                 ulong ticket = PositionGetInteger(POSITION_TICKET);
-                 Trade.PositionClose(ticket);
-             }
-        }
-    }
 }
 
 // New Bar Check
