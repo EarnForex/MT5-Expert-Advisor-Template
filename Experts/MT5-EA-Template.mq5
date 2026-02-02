@@ -21,6 +21,7 @@ enum ENUM_TREND_DIR { TREND_NONE, TREND_UP, TREND_DOWN };
 //-INPUTS-//
 input string Comment_0 = "==========";          // Strategy Parameters
 input double InpLotSize = 0.01;                 // Fixed Lot Size (Manual Input)
+input int InpTradeCount = 3;                    // Number of Trades to Open per Signal
 input int InpMAHours = 7;                       // MA Filter Period (Hours) - Mean Reversion
 input int InpTrendCandles = 25;                 // Trend Analysis Period (15 or 25)
 input int InpMaxDelaySeconds = 20;              // Max Random Delay (Seconds) after signal
@@ -88,9 +89,9 @@ void OnTimer()
         EventKillTimer(); // Stop timer
         TimerActive = false;
 
-        Print("Timer finished. Executing 3 trades. Direction: ", PendingSignalDir);
+        Print("Timer finished. Executing ", InpTradeCount, " trades. Direction: ", PendingSignalDir);
 
-        for(int i=0; i<3; i++)
+        for(int i=0; i<InpTradeCount; i++)
         {
             if(PendingSignalDir == 1) // BUY
             {
