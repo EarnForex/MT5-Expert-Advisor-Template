@@ -10,6 +10,7 @@
 #property description   "WARNING: There is no guarantee that this expert advisor will work as intended. Use at your own risk."
 #property description   ""
 #property description   "Find more on www.EarnForex.com"
+#property description   "Recommended Timeframe: M5"
 #property icon          "\\Files\\EF-Icon-64x64px.ico"
 
 //-INCLUDES-//
@@ -53,53 +54,70 @@ enum ENUM_MODE_TP
 };
 
 // EA Parameters
-input string Comment_0 = "==========";          // EA-Specific Parameters
-// !! Declare parameters specific to your EA here.
-// For example, a moving average period, an RSI level, or anything else your EA needs to know to implement its trading strategy.
-// All input parameters start with 'input' keyword.
-// input int example = 10; // This is an example input parameter
+input group "Strategy Settings"
+input double InpLotSize = 0.01;        // Lot Size
+input int InpMAHours = 7;              // Moving Average Hours (7)
+input int InpTrendPeriod = 25;         // Trend Confirmation Candles (25)
+input int InpDelaySeconds = 20;        // Max Entry Delay (Seconds)
+input double InpMinProfit = 10.0;      // Minimum Profit (Slow Target)
+input double InpMaxProfit = 50.0;      // Maximum Profit (Fast Target)
+input int InpMinTrades = 2;            // Min Trades per Signal
+input int InpMaxTrades = 7;            // Max Trades per Signal
+input int InpMomentumTime = 60;        // Momentum Time Threshold (Seconds)
+input double InpMaxSpreadPoints = 0;   // Max Spread (Points, 0=Disabled)
 
-input string Comment_1 = "==========";  // Trading Hours Settings
-input bool UseTradingHours = false;     // Limit trading hours
-input ENUM_HOUR TradingHourStart = h07; // Trading start hour (Broker server hour)
-input ENUM_HOUR TradingHourEnd = h19;   // Trading end hour (Broker server hour)
+input group "Time Settings"
+input bool InpEnableSundayGate = false; // Enable Start Gate
+input int InpGateHour = 5;             // Gate Hour (e.g. 05:00)
+input int InpGateMinute = 0;           // Gate Minute
+input int InpGateDay = 1;              // Gate Day (0=Sun, 1=Mon, etc. - Default Mon)
 
-input string Comment_2 = "==========";  // ATR Settings
-input int ATRPeriod = 100;              // ATR period
-input ENUM_TIMEFRAMES ATRTimeFrame = PERIOD_CURRENT; // ATR timeframe
-input double ATRMultiplierSL = 2;       // ATR multiplier for stop-loss
-input double ATRMultiplierTP = 3;       // ATR multiplier for take-profit
+input group "EA Settings"
+input long InpMagicNumber = 20240101;  // Magic Number
+input string InpComment = "JulesEA";   // Order Comment
 
-// General input parameters
-input string Comment_a = "==========";                             // Risk Management Settings
-input ENUM_RISK_DEFAULT_SIZE RiskDefaultSize = RISK_DEFAULT_FIXED; // Position size mode
-input double DefaultLotSize = 0.01;                                // Position size (if fixed or if no stop loss defined)
-input ENUM_RISK_BASE RiskBase = RISK_BASE_BALANCE;                 // Risk base
-input int MaxRiskPerTrade = 2;                                     // Percentage to risk each trade
-input double MinLotSize = 0.01;                                    // Minimum position size allowed
-input double MaxLotSize = 100;                                     // Maximum position size allowed
-input int MaxPositions = 1;                                        // Maximum number of positions for this EA
+// Existing Inputs (Kept for compatibility where needed or commented out if replaced)
+// input double LotSize = 0.01; // Replaced by InpLotSize
+// input int MA_Period = 50;    // Replaced
+// input long MagicNumber = ... // Replaced by InpMagicNumber
 
-input string Comment_b = "==========";                             // Stop-Loss and Take-Profit Settings
-input ENUM_MODE_SL StopLossMode = SL_FIXED;                        // Stop-loss mode
-input int DefaultStopLoss = 0;                                     // Default stop-loss in points (0 = no stop-loss)
-input int MinStopLoss = 0;                                         // Minimum allowed stop-loss in points
-input int MaxStopLoss = 5000;                                      // Maximum allowed stop-loss in points
-input ENUM_MODE_TP TakeProfitMode = TP_FIXED;                      // Take-profit mode
-input int DefaultTakeProfit = 0;                                   // Default take-profit in points (0 = no take-profit)
-input int MinTakeProfit = 0;                                       // Minimum allowed take-profit in points
-input int MaxTakeProfit = 5000;                                    // Maximum allowed take-profit in points
+// Trading Hours (Legacy - can be removed or kept)
+input bool UseTradingHours = false;
+input ENUM_HOUR TradingHourStart = h07;
+input ENUM_HOUR TradingHourEnd = h19;
 
-input string Comment_c = "==========";                             // Partial Close Settings
-input bool UsePartialClose = false;                                // Use partial close
-input double PartialClosePerc = 50;                                // Partial close percentage
-input double ATRMultiplierPC = 1;                                  // ATR multiplier for partial close
+// ATR Settings (Legacy - needed for Utils/Handlers)
+input int ATRPeriod = 100;
+input ENUM_TIMEFRAMES ATRTimeFrame = PERIOD_CURRENT;
+input double ATRMultiplierSL = 2;
+input double ATRMultiplierTP = 3;
 
-input string Comment_d = "==========";                             // Additional Settings
-input int MagicNumber = 0;                                         // Magic number
-input string OrderNote = "";                                       // Comment for orders
-input int Slippage = 5;                                            // Slippage in points
-input int MaxSpread = 50;                                          // Maximum allowed spread to trade, in points
+// Risk Management (Legacy)
+input ENUM_RISK_DEFAULT_SIZE RiskDefaultSize = RISK_DEFAULT_FIXED;
+input double DefaultLotSize = 0.01;
+input ENUM_RISK_BASE RiskBase = RISK_BASE_BALANCE;
+input int MaxRiskPerTrade = 2;
+input double MinLotSize = 0.01;
+input double MaxLotSize = 100;
+input int MaxPositions = 10; // Increased default
+
+// SL/TP (Legacy)
+input ENUM_MODE_SL StopLossMode = SL_FIXED;
+input int DefaultStopLoss = 0;
+input int MinStopLoss = 0;
+input int MaxStopLoss = 5000;
+input ENUM_MODE_TP TakeProfitMode = TP_FIXED;
+input int DefaultTakeProfit = 0;
+input int MinTakeProfit = 0;
+input int MaxTakeProfit = 5000;
+
+// Partial Close (Legacy)
+input bool UsePartialClose = false;
+input double PartialClosePerc = 50;
+input double ATRMultiplierPC = 1;
+
+// Additional (Legacy)
+input int Slippage = 5;
 
 
 // Global Variables
@@ -108,6 +126,21 @@ int ATRHandle; // Indicator handle for ATR.
 int IndicatorHandle = -1; // Global indicator handle for the EA's main signal indicator.
 double ATR_current, ATR_previous; // ATR values.
 double Indicator_current, Indicator_previous; // Indicator values.
+
+// Backward Compatibility Mappings (Temporary until refactor)
+double LotSize = InpLotSize;
+long MagicNumber = InpMagicNumber;
+int MA_Period = 14;
+int DelayMinutes = 0;
+int MaxOpenTrades = InpMaxTrades;
+double TakeProfitUSD = InpMinProfit;
+string OrderNote = InpComment;
+int MaxSpread = (int)InpMaxSpreadPoints;
+
+enum PendingSignal { PENDING_NONE, PENDING_BUY, PENDING_SELL };
+PendingSignal pending = PENDING_NONE;
+datetime pendingSince = 0;
+int pendingDelay = 0;
 
 // Here go all the event handling functions. They all run on specific events generated for the expert advisor.
 // All event handlers are optional and can be removed if you don't need to process that specific event.
@@ -118,6 +151,7 @@ double Indicator_current, Indicator_previous; // Indicator values.
 //+-------------------------------------------------------------------+
 int OnInit()
 {
+    MathSrand(GetTickCount()); // Seed random number generator
     // EventSetTimer(60); // Starting a 60-second timer.
     // EventSetMillisecondTimer(500); // Starting a 500-millisecond timer.
 
@@ -187,7 +221,7 @@ double OnTester()
     if (InitialDeposit == 0) return 0; // Avoiding division by zero.
     if (TotalTrades == 0) return -100; // Discard a backtest with zero trades.
     if ((TotalTrades > 0) && (MaxDrawDownPerc == 0)) MaxDrawDownPerc = 0.01; // Avoiding division by zero.
-    
+
     double NetProfitPerc = NetProfit / InitialDeposit * 100;
 
     double Max = 0;
@@ -200,33 +234,258 @@ double OnTester()
 
 // Here go all custom functions. They all are called either from the above-defined event handlers or from other custom functions.
 
+// Helper to get rates safely with retry
+bool GetRates(string symbol, ENUM_TIMEFRAMES timeframe, int count, MqlRates &rates[])
+{
+   ArraySetAsSeries(rates, true);
+
+   for (int attempt = 0; attempt < 5; attempt++) // Retry loop
+   {
+       int copied = CopyRates(symbol, timeframe, 0, count, rates);
+       if (copied == count) return true;
+
+       if (GetLastError() == 4401) // History not found/not ready
+       {
+           PrintFormat("History not ready (%s, %d). Attempt %d...", symbol, timeframe, attempt + 1);
+           Sleep(100);
+           continue;
+       }
+
+       PrintFormat("Error CopyRates (%d/%d): %d", copied, count, GetLastError());
+       return false;
+   }
+
+   return false;
+}
+
+// Task 4: Time Filter (Start Gate)
+bool CheckGate()
+{
+   if (!InpEnableSundayGate) return true;
+
+   MqlDateTime dt;
+   TimeCurrent(dt);
+
+   // Calculate minutes from start of the week (Sunday 00:00)
+   long currentMinutes = dt.day_of_week * 1440 + dt.hour * 60 + dt.min;
+   long gateMinutes = InpGateDay * 1440 + InpGateHour * 60 + InpGateMinute;
+
+   if (currentMinutes < gateMinutes)
+   {
+       // Gate Closed
+       PrintFormat("GATE CLOSED until Mon 05:00 (Config: Day %d %02d:%02d)",
+           InpGateDay, InpGateHour, InpGateMinute);
+       return false;
+   }
+
+   // Gate Open
+   return true;
+}
+
+// Task 5: Get MA Value with retry
+double GetMA()
+{
+    double buf[1];
+    for (int attempt = 0; attempt < 3; attempt++)
+    {
+        if (CopyBuffer(IndicatorHandle, 0, 0, 1, buf) == 1) return buf[0];
+        if (GetLastError() == 4806 || GetLastError() == 4807) // No data yet
+        {
+             Sleep(50);
+             continue;
+        }
+        break;
+    }
+
+    PrintFormat("Error getting MA: %d", GetLastError());
+    return -1.0; // Return error code
+}
+
+// Helper: Get ATR Value Robustly
+double GetATR()
+{
+    double buf[1];
+    if (CopyBuffer(ATRHandle, 0, 0, 1, buf) != 1) return -1.0;
+    return buf[0];
+}
+
 // Entry and exit processing
 void ProcessTick()
 {
-    if (!GetIndicatorsData()) return;
-    
-    if (CountPositions())
+    // Check for New Bar
+    if (IsNewBar())
     {
-        // There is a position open. Manage SL, TP, or close if necessary.
-        if (UsePartialClose) PartialCloseAll();
-        CheckExitSignal();
+        Print("NEW BAR: ", TimeToString(TimeCurrent()));
+
+        // Task 3: Rates Verification (Need Rates for subsequent steps)
+        MqlRates rates[];
+        if (!GetRates(Symbol(), Period(), InpTrendPeriod + 5, rates)) return;
+
+        // Task 4: Gate Check
+        bool gateOpen = CheckGate();
+        if (gateOpen) Print("GATE OPENED");
+
+        // Task 5: MA Filter
+        double maValue = GetMA();
+        if (maValue < 0.0) // Check for error code
+        {
+            Print("Error: MA Calculation Failed. Skipping signal.");
+            return;
+        }
+
+        double price = rates[0].close;
+        int allowedDir = 0; // 0=None, 1=Buy, -1=Sell
+
+        if (price < maValue) allowedDir = 1;
+        else if (price > maValue) allowedDir = -1;
+
+        // Task 6: Trend Confirmation (Body Sum of last InpTrendPeriod closed candles)
+        double bodySum = 0;
+        for (int i = 1; i <= InpTrendPeriod; i++)
+        {
+            if (i < ArraySize(rates))
+               bodySum += (rates[i].close - rates[i].open);
+        }
+
+        bool trendPass = false;
+        if (allowedDir == 1 && bodySum > 0) trendPass = true;
+        if (allowedDir == -1 && bodySum < 0) trendPass = true;
+
+        PrintFormat("Filter Summary: Gate=%s | Price=%.5f MA=%.5f | Dir=%d | BodySum=%.5f Trend=%s",
+            gateOpen ? "OPEN" : "CLOSED", price, maValue, allowedDir, bodySum, trendPass ? "PASS" : "FAIL");
+
+        // Task 7: Reversal Candle Detection
+        if (gateOpen && trendPass)
+        {
+            PendingSignal newPending = PENDING_NONE;
+
+            // Buy Signal: Dip Buy (Price < MA) -> Trend Up (BodySum > 0) -> Turn (Bearish then Bullish)
+            if (allowedDir == 1)
+            {
+                // Check if Candle 1 is Bullish and Candle 2 was Bearish
+                if (rates[1].close > rates[1].open && rates[2].close < rates[2].open)
+                {
+                    newPending = PENDING_BUY;
+                }
+            }
+            // Sell Signal: Rally Sell (Price > MA) -> Trend Down (BodySum < 0) -> Turn (Bullish then Bearish)
+            else if (allowedDir == -1)
+            {
+                 if (rates[1].close < rates[1].open && rates[2].close > rates[2].open)
+                 {
+                     newPending = PENDING_SELL;
+                 }
+            }
+
+            if (newPending != PENDING_NONE)
+            {
+                if (pending != PENDING_NONE)
+                {
+                    PrintFormat("WARNING: Pending Signal OVERWRITE! Old: %d New: %d", pending, newPending);
+                }
+
+                pending = newPending;
+                pendingSince = TimeCurrent();
+                pendingDelay = (int)(MathRand() % (InpDelaySeconds + 1));
+                PrintFormat("SIGNAL: %s Reversal Detected. Pending in %d sec.",
+                    pending == PENDING_BUY ? "BUY" : "SELL", pendingDelay);
+            }
+        }
     }
 
-    // A block of code that lets the subsequent code execute only when a new bar appears on the chart.
-    // This means that the entry signals will be checked only twice per bar.
-    /* static datetime current_bar_time = WRONG_VALUE;
-    datetime previous_bar_time = current_bar_time;
-    current_bar_time = iTime(Symbol(), Period(), 0);
-    static int ticks_of_new_bar = 0; // Process two ticks of each new bar to allow indicator buffers to refresh.
-    if (current_bar_time == previous_bar_time)
+    // Task 8: Process Pending Execution
+    if (pending != PENDING_NONE)
     {
-        ticks_of_new_bar++;
-        if (ticks_of_new_bar > 1) return; // Skip after two ticks.
-    } 
-    else ticks_of_new_bar = 0; */
+        long elapsed = TimeCurrent() - pendingSince;
+        if (elapsed >= pendingDelay)
+        {
+            PrintFormat("Pending Delay (%d sec) elapsed. Executing Trade...", pendingDelay);
+            ExecuteTrades();
+            pending = PENDING_NONE;
+        }
+    }
 
-    // The number is recalculated after the first call because some trades could have been gotten closed.
-    if (CountPositions() < MaxPositions) CheckEntrySignal(); // Check entry signals only if there aren't too many positions already.
+    // Existing Management Logic (To be refactored later)
+    if (CountPositions())
+    {
+        CheckExitSignal();
+    }
+}
+
+// Task 9/10: Execution Logic
+void ExecuteTrades()
+{
+    // Task 12: Spread Filter
+    if (InpMaxSpreadPoints > 0)
+    {
+        long spread = SymbolInfoInteger(Symbol(), SYMBOL_SPREAD);
+        if (spread > InpMaxSpreadPoints)
+        {
+            PrintFormat("Execution Blocked by Spread: %d > %.0f", spread, InpMaxSpreadPoints);
+            return;
+        }
+    }
+
+    // Recalculate BodySum (Trend Strength)
+    MqlRates rates[];
+    if (!GetRates(Symbol(), Period(), InpTrendPeriod + 1, rates)) return;
+
+    double bodySum = 0;
+    for (int i = 1; i <= InpTrendPeriod; i++)
+    {
+         if (i < ArraySize(rates))
+             bodySum += (rates[i].close - rates[i].open);
+    }
+
+    double avgBody = MathAbs(bodySum) / InpTrendPeriod;
+
+    // Task 18: Robust ATR Usage
+    double atr = GetATR(); // Use the robust helper
+    if (atr <= 0.0)
+    {
+        PrintFormat("Error: Invalid ATR (%.5f) for volatility calculation. Skipping trade.", atr);
+        return; // Fail-safe: Do not trade without valid volatility data
+    }
+
+    double score = avgBody / atr;
+
+    // Map Score (e.g. 0.2 to 1.0) to Trades
+    double minScore = 0.2;
+    double maxScore = 1.0;
+
+    double factor = (score - minScore) / (maxScore - minScore);
+    if (factor < 0) factor = 0;
+    if (factor > 1) factor = 1;
+
+    int tradeCount = (int)(InpMinTrades + factor * (InpMaxTrades - InpMinTrades));
+
+    PrintFormat("[TRADE_CALC] BodySum=%.5f Avg=%.5f ATR=%.5f Score=%.2f -> Trades: %d",
+        bodySum, avgBody, atr, score, tradeCount);
+
+    // Execute Loop
+    int currentOpen = CountPositions();
+    int limit = MaxPositions; // Global limit
+
+    int opened = 0;
+    for (int i = 0; i < tradeCount; i++)
+    {
+        if (currentOpen + opened >= limit)
+        {
+            Print("Max Global Positions reached. Stopping batch.");
+            break;
+        }
+
+        bool res = false;
+        // SL and TP set to 0 (Unset) as per strategy design "Approach A".
+        if (pending == PENDING_BUY)
+             res = Trade.Buy(InpLotSize, Symbol(), 0, 0, 0, InpComment);
+        else if (pending == PENDING_SELL)
+             res = Trade.Sell(InpLotSize, Symbol(), 0, 0, 0, InpComment);
+
+        if (res) opened++;
+        else Print("Order failed: ", Trade.ResultRetcodeDescription());
+    }
+    PrintFormat("Batch Finished. Opened %d/%d trades.", opened, tradeCount);
 }
 
 int CountPositions()
@@ -256,12 +515,13 @@ int CountPositions()
 bool InitializeHandles()
 {
     // Indicator handle is the main handle for the signal generating indicator.
-    /*IndicatorHandle = iMA(Symbol(), Period(), MA_Period, MA_Shift, MA_Mode, MA_Price);
+    // Task 5: 7-Hour MA Filter (H1 Timeframe, InpMAHours period)
+    IndicatorHandle = iMA(Symbol(), PERIOD_H1, InpMAHours, 0, MODE_SMA, PRICE_CLOSE);
     if (IndicatorHandle == INVALID_HANDLE)
     {
         PrintFormat("Unable to create main indicator handle - %s - %d.", GetLastErrorText(GetLastError()), GetLastError());
         return false;
-    }*/
+    }
     // ATR handle for stop-loss and take-profit.
     if ((StopLossMode == SL_AUTO) || (TakeProfitMode == TP_AUTO) || (UsePartialClose)) // Only initialize ATR handles when ATR is used.
     {
@@ -531,7 +791,7 @@ double LotSize(double stop_loss, double open_price)
             Size = DefaultLotSize;
         }
     }
-    
+
     // Normalize the Lot Size to satisfy the allowed lot increment and minimum and maximum position size.
     double LotStep = SymbolInfoDouble(Symbol(), SYMBOL_VOLUME_STEP);
     double MaxLot = SymbolInfoDouble(Symbol(), SYMBOL_VOLUME_MAX);
@@ -543,7 +803,7 @@ double LotSize(double stop_loss, double open_price)
     if (Size > MaxLot) Size = MaxLot;
     // If the lot size is too small, then set it to 0 and don't trade.
     if ((Size < MinLotSize) || (Size < MinLot)) Size = 0;
-    
+
     return Size;
 }
 
@@ -591,7 +851,7 @@ bool GetIndicatorsData()
                 ATR_previous = buf[0];
             }
         }
-        
+
         // This is where the main indicator data is read.
         // !! Uncomment and modify to use indicator values in your entry and exit signals
         /*count = CopyBuffer(IndicatorHandle, 0, 1, 2, buf); // Copying using main indicator handle 2 latest completed candles (hence starting from the 1st, and not 0th, candle) from 0th buffer to the buf array.
@@ -605,7 +865,7 @@ bool GetIndicatorsData()
             Indicator_current = buf[1];
             Indicator_previous = buf[0];
         }*/
-        
+
         if (AllDataAvailable) return true;
 
         Attempt++;
@@ -633,7 +893,7 @@ void CheckEntrySignal()
 
     // This is where you should insert your entry signal for BUY orders.
     // Include a condition to open a buy order, the condition will have to set BuySignal to true or false.
-   
+
     //!! Uncomment and modify this buy entry signal check line:
     //if ((Indicator_current > iClose(Symbol(), Period(), 1)) && (Indicator_previous <= iClose(Symbol(), Period(), 2))) BuySignal = true; // Check if the indicator's value crossed the Close price level from below.
 
@@ -646,7 +906,7 @@ void CheckEntrySignal()
 
     // This is where you should insert your entry signal for SELL orders.
     // Include a condition to open a sell order, the condition will have to set SellSignal to true or false.
-    
+
     //!! Uncomment and modify this sell entry signal check line:
     //if ((Indicator_current < iClose(Symbol(), Period(), 1)) && (Indicator_previous >= iClose(Symbol(), Period(), 2))) SellSignal = true; // Check if the indicator's value crossed the Close price level from above.
 
@@ -659,30 +919,61 @@ void CheckEntrySignal()
 // Exit signal
 void CheckExitSignal()
 {
-    //!! if ((UseTradingHours) && (!IsCurrentTimeInInterval(TradingHourStart, TradingHourEnd))) return; // Trading hours restrictions for exit. Normally, you don't want to restrict exit by hours. Still, it's a possibility.
+    int total = PositionsTotal();
+    for(int i=total-1; i>=0; i--)
+    {
+        string symbol = PositionGetSymbol(i);
+        if(symbol == Symbol() && PositionGetInteger(POSITION_MAGIC) == MagicNumber)
+        {
+            double profit = PositionGetDouble(POSITION_PROFIT);
+            long openTime = (long)PositionGetInteger(POSITION_TIME);
+            long elapsed = TimeCurrent() - openTime;
 
-    bool SignalExitLong = false;
-    bool SignalExitShort = false;
+            // Task 11: Dynamic Take Profit
+            // If trade is young (high momentum/volatility expectation), aim for MaxProfit.
+            // If trade stalls (elapsed > Time), accept MinProfit.
+            double target = InpMinProfit;
+            string type = "Slow/Min";
 
-    //!! Uncomment and modify these exit signal checks:
-    //if ((Indicator_current > iClose(Symbol(), Period(), 1)) && (Indicator_previous <= iClose(Symbol(), Period(), 2))) SignalExitShort = true; // Check if the indicator's value crossed the Close price level from below.
-    //else if ((Indicator_current < iClose(Symbol(), Period(), 1)) && (Indicator_previous >= iClose(Symbol(), Period(), 2))) SignalExitLong = true; // Check if the indicator's value crossed the Close price level from above.
+            if (elapsed < InpMomentumTime)
+            {
+                target = InpMaxProfit;
+                type = "Fast/Max";
+            }
 
-    if (SignalExitLong) CloseAllBuy();
-    if (SignalExitShort) CloseAllSell();
+            if(profit >= target)
+            {
+                ulong ticket = PositionGetInteger(POSITION_TICKET);
+                PrintFormat("Dynamic TP Hit (%s): Ticket %d | Profit=%.2f >= Target=%.2f (Elapsed %d sec)",
+                    type, ticket, profit, target, elapsed);
+
+                if(Trade.PositionClose(ticket))
+                {
+                    Print("Position closed successfully.");
+                }
+                else
+                {
+                    Print("Position close failed: ", Trade.ResultRetcodeDescription());
+                }
+            }
+        }
+    }
 }
 
 // Dynamic stop-loss calculation
 double DynamicStopLossPrice(ENUM_ORDER_TYPE type, double open_price)
 {
+    double atr = GetATR();
+    if (atr <= 0) atr = SymbolInfoDouble(Symbol(), SYMBOL_POINT) * 100; // Fallback for SL calc only
+
     double StopLossPrice = 0;
     if (type == ORDER_TYPE_BUY)
     {
-        StopLossPrice = open_price - ATR_previous * ATRMultiplierSL;
+        StopLossPrice = open_price - atr * ATRMultiplierSL;
     }
     else if (type == ORDER_TYPE_SELL)
     {
-        StopLossPrice = open_price + ATR_previous * ATRMultiplierSL;
+        StopLossPrice = open_price + atr * ATRMultiplierSL;
     }
     return NormalizeDouble(StopLossPrice, (int)SymbolInfoInteger(Symbol(), SYMBOL_DIGITS));
 }
@@ -690,14 +981,17 @@ double DynamicStopLossPrice(ENUM_ORDER_TYPE type, double open_price)
 // Dynamic take-profit calculation
 double DynamicTakeProfitPrice(ENUM_ORDER_TYPE type, double open_price)
 {
+    double atr = GetATR();
+    if (atr <= 0) atr = SymbolInfoDouble(Symbol(), SYMBOL_POINT) * 100;
+
     double TakeProfitPrice = 0;
     if (type == ORDER_TYPE_BUY)
     {
-        TakeProfitPrice = open_price + ATR_previous * ATRMultiplierTP;
+        TakeProfitPrice = open_price + atr * ATRMultiplierTP;
     }
     else if (type == ORDER_TYPE_SELL)
     {
-        TakeProfitPrice = open_price - ATR_previous * ATRMultiplierTP;
+        TakeProfitPrice = open_price - atr * ATRMultiplierTP;
     }
     return NormalizeDouble(TakeProfitPrice, (int)SymbolInfoInteger(Symbol(), SYMBOL_DIGITS));
 }
@@ -779,5 +1073,18 @@ void PartialCloseAll()
             return;
         }
     }
+}
+
+// Check for a new bar.
+bool IsNewBar()
+{
+    static datetime last_time = 0;
+    datetime current_time = iTime(Symbol(), Period(), 0);
+    if(last_time != current_time)
+    {
+        last_time = current_time;
+        return true;
+    }
+    return false;
 }
 //+------------------------------------------------------------------+
